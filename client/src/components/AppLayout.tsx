@@ -1,10 +1,11 @@
 import { Link, useLocation } from "wouter";
-import { FileText, List, ClipboardList } from "lucide-react";
+import { FileText, List, ClipboardList, BarChart2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const navItems = [
   { href: "/", icon: List, label: "Pagamentos" },
   { href: "/pagamento/novo", icon: FileText, label: "Novo" },
+  { href: "/relatorio", icon: BarChart2, label: "Relatório" },
   { href: "/logs", icon: ClipboardList, label: "Logs" },
 ];
 

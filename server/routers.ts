@@ -23,6 +23,8 @@ import {
   listarLogs,
   contarLogs,
   atualizarComprovantePagamento,
+  relatorioPagamentos,
+  listarPagadoresDistintos,
 } from "./db";
 import { storagePut } from "./storage";
 
@@ -343,6 +345,28 @@ const logsRouter = router({
     }),
 });
 
+const relatorioRouter = router({
+  buscar: publicProcedure
+    .input(
+      z.object({
+        dataInicio: z.date(),
+        dataFim: z.date(),
+        cpfPagador: z.string().nullable().optional(),
+      })
+    )
+    .query(async ({ input }) => {
+      const items = await relatorioPagamentos({
+        dataInicio: input.dataInicio,
+        dataFim: input.dataFim,
+        cpfPagador: input.cpfPagador,
+      });
+      const totalValor = items.reduce((acc, p) => acc + Number(p.valorTotal), 0);
+      return { items, totalValor, count: items.length };
+    }),
+
+  listaPagadores: publicProcedure.query(() => listarPagadoresDistintos()),
+});
+
 export const appRouter = router({
   system: systemRouter,
   auth: router({
@@ -357,6 +381,7 @@ export const appRouter = router({
   atendimentos: atendimentosRouter,
   autocomplete: autocompleteRouter,
   logs: logsRouter,
+  relatorio: relatorioRouter,
 });
 
 export type AppRouter = typeof appRouter;

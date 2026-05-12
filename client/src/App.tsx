@@ -9,6 +9,7 @@ import PagamentoForm from "./pages/PagamentoForm";
 import PagamentoDetalhe from "./pages/PagamentoDetalhe";
 import AtendimentoForm from "./pages/AtendimentoForm";
 import Logs from "./pages/Logs";
+import Relatorio from "./pages/Relatorio";
 
 function Router() {
   return (
@@ -41,6 +42,9 @@ function Router() {
       <Route path="/pagamento/:pagamentoId/atendimento/:atendimentoId/upload">
         {(params) => <AtendimentoForm />}
       </Route>
+
+      {/* Relatório */}
+      <Route path="/relatorio" component={Relatorio} />
 
       {/* Logs */}
       <Route path="/logs" component={Logs} />

@@ -27,6 +27,7 @@ import {
   CheckCircle2,
   Paperclip,
   Eye,
+  Download,
 } from "lucide-react";
 import { ComprovanteUpload } from "@/components/ComprovanteUpload";
 import { formatCurrency, formatDate, formatCpf, formatDateTime } from "@/lib/formatters";
@@ -94,6 +95,15 @@ export default function PagamentoDetalhe() {
             <h2 className="text-lg font-semibold text-foreground truncate">{data.nomePagador}</h2>
             <p className="text-xs text-muted-foreground">Detalhe do Pagamento #{data.id}</p>
           </div>
+          <a
+            href={`/api/pagamento/${id}/pdf`}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Exportar PDF"
+            className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center hover:bg-primary/20 transition-colors"
+          >
+            <Download size={16} />
+          </a>
           <Link href={`/pagamento/${id}/editar`}>
             <button className="w-9 h-9 rounded-xl bg-muted flex items-center justify-center hover:bg-muted/80 transition-colors">
               <Edit2 size={16} />

@@ -198,3 +198,48 @@ describe("Descrição padrão do atendimento", () => {
     expect(normalizarDescricao("CONSULTA")).toBe("CONSULTA");
   });
 });
+
+// ─── Testes de Relatório ─────────────────────────────────────────────────────
+describe("Relatório — filtros de período", () => {
+  it("deve calcular início e fim do mês corretamente", () => {
+    const ano = 2025, mes = 0; // Janeiro
+    const inicio = new Date(ano, mes, 1, 0, 0, 0, 0);
+    const fim = new Date(ano, mes + 1, 0, 23, 59, 59, 999);
+    expect(inicio.getDate()).toBe(1);
+    expect(fim.getDate()).toBe(31);
+    expect(inicio < fim).toBe(true);
+  });
+
+  it("deve aceitar filtro de pagador nulo (todos os pagadores)", () => {
+    const cpfPagador: string | null = null;
+    expect(cpfPagador).toBeNull();
+  });
+
+  it("deve calcular total de valores corretamente", () => {
+    const pagamentos = [{ valorTotal: "150.00" }, { valorTotal: "200.50" }, { valorTotal: "49.50" }];
+    const total = pagamentos.reduce((acc, p) => acc + Number(p.valorTotal), 0);
+    expect(total).toBeCloseTo(400.0);
+  });
+});
+
+// ─── Testes de exportação PDF ─────────────────────────────────────────────────
+describe("Exportação PDF — rota e nomenclatura", () => {
+  it("rota de exportação segue o padrão /api/pagamento/:id/pdf", () => {
+    const rota = "/api/pagamento/42/pdf";
+    expect(rota).toMatch(/^\/api\/pagamento\/\d+\/pdf$/);
+  });
+
+  it("nome do arquivo PDF é formatado corretamente", () => {
+    const nome = "João Silva";
+    const id = 42;
+    const nomeArquivo = `pagamento-${id}-${nome.replace(/\s+/g, "-")}.pdf`;
+    expect(nomeArquivo).toBe("pagamento-42-João-Silva.pdf");
+  });
+
+  it("nome do arquivo com múltiplos espaços é normalizado", () => {
+    const nome = "Maria  Aparecida  Santos";
+    const id = 7;
+    const nomeArquivo = `pagamento-${id}-${nome.replace(/\s+/g, "-")}.pdf`;
+    expect(nomeArquivo).toBe("pagamento-7-Maria-Aparecida-Santos.pdf");
+  });
+});

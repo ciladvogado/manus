@@ -58,3 +58,16 @@
 - [x] Exibir área de upload de comprovante na tela de detalhe do pagamento
 - [x] Exibir comprovante na tela de detalhe do pagamento (visualizar PDF/imagem)
 - [x] Log de auditoria ao anexar comprovante
+
+## Melhorias V2
+
+- [x] Visualização inline de imagem (JPG/PNG) no ComprovanteUpload
+- [x] Tela de Relatório (/relatorio) com navegação mensal (mês atual + botões anterior/próximo)
+- [x] Filtro por período (data inicial e data final) na tela de Relatório
+- [x] Filtro por Pagador (lista de pagadores, seleção única) na tela de Relatório
+- [x] Router `relatorio.buscar` — busca com filtros de data e pagador
+- [x] Router `relatorio.listaPagadores` — lista distinta de pagadores para o filtro
+- [x] Exportação do pagamento em PDF (resumo com dados, atendimentos e link do comprovante)
+- [x] Rota REST GET /api/pagamento/:id/pdf — gera PDF server-side com pdfkit
+- [x] Botão "Exportar PDF" (Download) na tela de detalhe do pagamento
+- [x] Link para /relatorio na navegação inferior do AppLayout

@@ -1,4 +1,4 @@
-import { eq, desc, like, or, sql } from "drizzle-orm";
+import { and, between, desc, eq, gte, like, lte, or, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import {
   InsertUser,
@@ -236,4 +236,40 @@ export async function contarLogs(tipo?: "auditoria" | "acesso") {
   }
   const result = await db.select({ count: sql<number>`count(*)` }).from(logSistema);
   return Number(result[0]?.count ?? 0);
+}
+
+// ─── Relatório ────────────────────────────────────────────────────────────────
+export async function relatorioPagamentos(filtros: {
+  dataInicio: Date;
+  dataFim: Date;
+  cpfPagador?: string | null;
+}) {
+  const db = await getDb();
+  if (!db) return [];
+
+  const conditions = [
+    gte(pagamentos.dataPagamento, filtros.dataInicio),
+    lte(pagamentos.dataPagamento, filtros.dataFim),
+  ];
+
+  if (filtros.cpfPagador) {
+    conditions.push(eq(pagamentos.cpfPagador, filtros.cpfPagador));
+  }
+
+  const rows = await db
+    .select()
+    .from(pagamentos)
+    .where(and(...conditions))
+    .orderBy(desc(pagamentos.dataPagamento));
+
+  return rows;
+}
+
+export async function listarPagadoresDistintos() {
+  const db = await getDb();
+  if (!db) return [];
+  return db
+    .selectDistinct({ cpf: pagamentos.cpfPagador, nome: pagamentos.nomePagador })
+    .from(pagamentos)
+    .orderBy(pagamentos.nomePagador);
 }

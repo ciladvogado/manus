@@ -8,6 +8,8 @@ import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
+import { buscarPagamentoPorId, listarAtendimentosPorPagamento } from "../db";
+import { gerarPdfPagamento } from "../pdfGenerator";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -36,6 +38,27 @@ async function startServer() {
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   registerStorageProxy(app);
   registerOAuthRoutes(app);
+
+  // ── Exportação de PDF do Pagamento ──────────────────────────────────────
+  app.get("/api/pagamento/:id/pdf", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) { res.status(400).json({ error: "ID inválido" }); return; }
+      const pagamento = await buscarPagamentoPorId(id);
+      if (!pagamento) { res.status(404).json({ error: "Pagamento não encontrado" }); return; }
+      const atendimentos = await listarAtendimentosPorPagamento(id);
+      const pdfBuffer = await gerarPdfPagamento({ ...pagamento, atendimentos });
+      const nomeArquivo = `pagamento-${id}-${pagamento.nomePagador.replace(/\s+/g, "-")}.pdf`;
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader("Content-Disposition", `attachment; filename="${nomeArquivo}"`);
+      res.setHeader("Content-Length", pdfBuffer.length);
+      res.send(pdfBuffer);
+    } catch (err) {
+      console.error("[PDF Export]", err);
+      res.status(500).json({ error: "Erro ao gerar PDF" });
+    }
+  });
+
   // tRPC API
   app.use(
     "/api/trpc",

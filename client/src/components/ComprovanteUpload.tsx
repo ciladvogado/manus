@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
-import { Upload, X, FileText, Image, Eye, Paperclip } from "lucide-react";
+import { Upload, X, FileText, Image, Eye, Paperclip, ZoomIn, ZoomOut } from "lucide-react";
 
 interface ComprovanteUploadProps {
   pagamentoId: number;
@@ -26,6 +26,7 @@ export function ComprovanteUpload({
 }: ComprovanteUploadProps) {
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [imgExpanded, setImgExpanded] = useState(false);
   const utils = trpc.useUtils();
 
   const uploadMutation = trpc.pagamentos.uploadComprovante.useMutation({
@@ -65,39 +66,100 @@ export function ComprovanteUpload({
     }
   }
 
-  // Se já tem comprovante e não está selecionando novo arquivo
+  function handleFileSelect(f: File) {
+    if (!TIPOS_ACEITOS.includes(f.type)) {
+      toast.error("Formato não suportado. Use PDF, JPG ou PNG.");
+      return;
+    }
+    if (f.size > 16 * 1024 * 1024) {
+      toast.error("Arquivo muito grande. Máximo 16MB.");
+      return;
+    }
+    setFile(f);
+  }
+
+  // ── Comprovante já salvo ────────────────────────────────────────────────────
   if (comprovanteUrl && !file) {
+    const ehImagem = isImagem(comprovanteNome);
+
     return (
-      <div className="space-y-2">
+      <div className="space-y-3">
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
           Comprovante de Pagamento
         </p>
-        <div className="flex items-center gap-3 p-3 bg-muted/60 rounded-xl border border-border">
-          <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-            {isImagem(comprovanteNome) ? (
-              <Image size={16} className="text-primary" />
-            ) : (
+
+        {/* Visualização inline para imagens */}
+        {ehImagem ? (
+          <div className="space-y-2">
+            <div
+              className={`relative rounded-xl overflow-hidden border border-border bg-muted/30 cursor-pointer transition-all ${
+                imgExpanded ? "max-h-none" : "max-h-48"
+              }`}
+              onClick={() => setImgExpanded((v) => !v)}
+            >
+              <img
+                src={comprovanteUrl}
+                alt={comprovanteNome ?? "Comprovante"}
+                className="w-full object-contain"
+                style={{ maxHeight: imgExpanded ? "none" : "12rem" }}
+              />
+              {/* Overlay com ícone de expandir quando recolhido */}
+              {!imgExpanded && (
+                <div className="absolute inset-0 flex items-end justify-center pb-3 bg-gradient-to-t from-black/30 to-transparent">
+                  <span className="flex items-center gap-1.5 text-xs text-white font-medium bg-black/40 px-3 py-1.5 rounded-full backdrop-blur-sm">
+                    <ZoomIn size={12} />
+                    Toque para ampliar
+                  </span>
+                </div>
+              )}
+              {imgExpanded && (
+                <div className="absolute top-2 right-2">
+                  <span className="flex items-center gap-1 text-xs text-white font-medium bg-black/40 px-2.5 py-1 rounded-full backdrop-blur-sm">
+                    <ZoomOut size={12} />
+                    Recolher
+                  </span>
+                </div>
+              )}
+            </div>
+            <div className="flex items-center justify-between">
+              <p className="text-xs text-muted-foreground truncate flex-1 mr-2">
+                {comprovanteNome}
+              </p>
+              <a
+                href={comprovanteUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1.5 text-xs text-primary hover:text-primary/80 transition-colors py-1.5 px-3 rounded-lg bg-primary/10 hover:bg-primary/15 flex-shrink-0"
+              >
+                <Eye size={13} />
+                Abrir
+              </a>
+            </div>
+          </div>
+        ) : (
+          /* PDF — exibe card com botão de abrir */
+          <div className="flex items-center gap-3 p-3 bg-muted/60 rounded-xl border border-border">
+            <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
               <FileText size={16} className="text-primary" />
-            )}
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium truncate text-foreground">
+                {comprovanteNome ?? "comprovante.pdf"}
+              </p>
+              <p className="text-xs text-muted-foreground">PDF</p>
+            </div>
+            <a
+              href={comprovanteUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 text-xs text-primary hover:text-primary/80 transition-colors py-1.5 px-3 rounded-lg bg-primary/10 hover:bg-primary/15"
+            >
+              <Eye size={13} />
+              Ver
+            </a>
           </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium truncate text-foreground">
-              {comprovanteNome ?? "comprovante"}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {isImagem(comprovanteNome) ? "Imagem" : "PDF"}
-            </p>
-          </div>
-          <a
-            href={comprovanteUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1.5 text-xs text-primary hover:text-primary/80 transition-colors py-1.5 px-3 rounded-lg bg-primary/10 hover:bg-primary/15"
-          >
-            <Eye size={13} />
-            Ver
-          </a>
-        </div>
+        )}
+
         <label className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer w-fit">
           <Paperclip size={12} />
           Substituir comprovante
@@ -107,16 +169,7 @@ export function ComprovanteUpload({
             className="hidden"
             onChange={(e) => {
               const f = e.target.files?.[0];
-              if (!f) return;
-              if (!TIPOS_ACEITOS.includes(f.type)) {
-                toast.error("Formato não suportado. Use PDF, JPG ou PNG.");
-                return;
-              }
-              if (f.size > 16 * 1024 * 1024) {
-                toast.error("Arquivo muito grande. Máximo 16MB.");
-                return;
-              }
-              setFile(f);
+              if (f) handleFileSelect(f);
             }}
           />
         </label>
@@ -124,6 +177,7 @@ export function ComprovanteUpload({
     );
   }
 
+  // ── Sem comprovante ou selecionando novo arquivo ────────────────────────────
   return (
     <div className="space-y-2">
       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
@@ -132,6 +186,16 @@ export function ComprovanteUpload({
 
       {file ? (
         <div className="space-y-3">
+          {/* Preview inline se for imagem */}
+          {isImagem(file.name) && (
+            <div className="rounded-xl overflow-hidden border border-border bg-muted/30 max-h-48">
+              <img
+                src={URL.createObjectURL(file)}
+                alt="Preview"
+                className="w-full object-contain max-h-48"
+              />
+            </div>
+          )}
           <div className="flex items-center gap-3 p-3 bg-muted rounded-xl">
             <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
               {isImagem(file.name) ? (
@@ -184,16 +248,7 @@ export function ComprovanteUpload({
             className="hidden"
             onChange={(e) => {
               const f = e.target.files?.[0];
-              if (!f) return;
-              if (!TIPOS_ACEITOS.includes(f.type)) {
-                toast.error("Formato não suportado. Use PDF, JPG ou PNG.");
-                return;
-              }
-              if (f.size > 16 * 1024 * 1024) {
-                toast.error("Arquivo muito grande. Máximo 16MB.");
-                return;
-              }
-              setFile(f);
+              if (f) handleFileSelect(f);
             }}
           />
         </label>
