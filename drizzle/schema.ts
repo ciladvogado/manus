@@ -1,17 +1,16 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
+import {
+  int,
+  mysqlTable,
+  text,
+  timestamp,
+  varchar,
+  decimal,
+  mysqlEnum,
+} from "drizzle-orm/mysql-core";
 
-/**
- * Core user table backing auth flow.
- * Extend this file with additional tables as your product grows.
- * Columns use camelCase to match both database fields and generated types.
- */
+// ─── Usuários (mantido do template) ───────────────────────────────────────────
 export const users = mysqlTable("users", {
-  /**
-   * Surrogate primary key. Auto-incremented numeric value managed by the database.
-   * Use this for relations between tables.
-   */
   id: int("id").autoincrement().primaryKey(),
-  /** Manus OAuth identifier (openId) returned from the OAuth callback. Unique per user. */
   openId: varchar("openId", { length: 64 }).notNull().unique(),
   name: text("name"),
   email: varchar("email", { length: 320 }),
@@ -25,4 +24,60 @@ export const users = mysqlTable("users", {
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
-// TODO: Add your tables here
+// ─── Pagamentos ───────────────────────────────────────────────────────────────
+export const pagamentos = mysqlTable("pagamentos", {
+  id: int("id").autoincrement().primaryKey(),
+  cpfPagador: varchar("cpfPagador", { length: 14 }).notNull(),
+  nomePagador: varchar("nomePagador", { length: 255 }).notNull(),
+  valorTotal: decimal("valorTotal", { precision: 10, scale: 2 }).notNull(),
+  dataPagamento: timestamp("dataPagamento").notNull(),
+  /** Data de Inclusão: gerada automaticamente, nunca editável pelo usuário */
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Pagamento = typeof pagamentos.$inferSelect;
+export type InsertPagamento = typeof pagamentos.$inferInsert;
+
+// ─── Atendimentos ─────────────────────────────────────────────────────────────
+export const atendimentos = mysqlTable("atendimentos", {
+  id: int("id").autoincrement().primaryKey(),
+  pagamentoId: int("pagamentoId").notNull(),
+  cpfBeneficiario: varchar("cpfBeneficiario", { length: 14 }).notNull(),
+  nomeBeneficiario: varchar("nomeBeneficiario", { length: 255 }).notNull(),
+  dataConsulta: timestamp("dataConsulta").notNull(),
+  /** Padrão: "CONSULTA" */
+  descricao: varchar("descricao", { length: 255 }).notNull().default("CONSULTA"),
+  valorConsulta: decimal("valorConsulta", { precision: 10, scale: 2 }).notNull(),
+  /** Chave S3 do PDF anexado */
+  arquivoKey: text("arquivoKey"),
+  /** URL pública/assinada do PDF */
+  arquivoUrl: text("arquivoUrl"),
+  arquivoNome: varchar("arquivoNome", { length: 255 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Atendimento = typeof atendimentos.$inferSelect;
+export type InsertAtendimento = typeof atendimentos.$inferInsert;
+
+// ─── Log_Sistema (Auditoria) ──────────────────────────────────────────────────
+export const logSistema = mysqlTable("log_sistema", {
+  id: int("id").autoincrement().primaryKey(),
+  /** Ex: "Criou Pagamento", "Alterou Atendimento", "Excluiu Registro", "Acesso ao Sistema" */
+  acao: varchar("acao", { length: 100 }).notNull(),
+  dataHora: timestamp("dataHora").defaultNow().notNull(),
+  /** ID do registro afetado (pagamento ou atendimento) */
+  idRegistro: varchar("idRegistro", { length: 64 }),
+  /** Ex: "Valor alterado de R$100 para R$200" */
+  detalhes: text("detalhes"),
+  /** Informações do dispositivo/browser */
+  dispositivo: text("dispositivo"),
+  /** IP do cliente */
+  ip: varchar("ip", { length: 64 }),
+  /** Tipo: 'auditoria' ou 'acesso' */
+  tipo: mysqlEnum("tipo", ["auditoria", "acesso"]).default("auditoria").notNull(),
+});
+
+export type LogSistema = typeof logSistema.$inferSelect;
+export type InsertLogSistema = typeof logSistema.$inferInsert;

@@ -1,11 +1,19 @@
-import { eq } from "drizzle-orm";
+import { eq, desc, like, or, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
-import { ENV } from './_core/env';
+import {
+  InsertUser,
+  users,
+  pagamentos,
+  atendimentos,
+  logSistema,
+  InsertPagamento,
+  InsertAtendimento,
+  InsertLogSistema,
+} from "../drizzle/schema";
+import { ENV } from "./_core/env";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
-// Lazily create the drizzle instance so local tooling can run without a DB.
 export async function getDb() {
   if (!_db && process.env.DATABASE_URL) {
     try {
@@ -18,75 +26,205 @@ export async function getDb() {
   return _db;
 }
 
+// ─── Users ────────────────────────────────────────────────────────────────────
 export async function upsertUser(user: InsertUser): Promise<void> {
-  if (!user.openId) {
-    throw new Error("User openId is required for upsert");
-  }
-
+  if (!user.openId) throw new Error("User openId is required for upsert");
   const db = await getDb();
-  if (!db) {
-    console.warn("[Database] Cannot upsert user: database not available");
-    return;
+  if (!db) return;
+
+  const values: InsertUser = { openId: user.openId };
+  const updateSet: Record<string, unknown> = {};
+  const textFields = ["name", "email", "loginMethod"] as const;
+
+  for (const field of textFields) {
+    const value = user[field];
+    if (value === undefined) continue;
+    const normalized = value ?? null;
+    values[field] = normalized;
+    updateSet[field] = normalized;
   }
 
-  try {
-    const values: InsertUser = {
-      openId: user.openId,
-    };
-    const updateSet: Record<string, unknown> = {};
-
-    const textFields = ["name", "email", "loginMethod"] as const;
-    type TextField = (typeof textFields)[number];
-
-    const assignNullable = (field: TextField) => {
-      const value = user[field];
-      if (value === undefined) return;
-      const normalized = value ?? null;
-      values[field] = normalized;
-      updateSet[field] = normalized;
-    };
-
-    textFields.forEach(assignNullable);
-
-    if (user.lastSignedIn !== undefined) {
-      values.lastSignedIn = user.lastSignedIn;
-      updateSet.lastSignedIn = user.lastSignedIn;
-    }
-    if (user.role !== undefined) {
-      values.role = user.role;
-      updateSet.role = user.role;
-    } else if (user.openId === ENV.ownerOpenId) {
-      values.role = 'admin';
-      updateSet.role = 'admin';
-    }
-
-    if (!values.lastSignedIn) {
-      values.lastSignedIn = new Date();
-    }
-
-    if (Object.keys(updateSet).length === 0) {
-      updateSet.lastSignedIn = new Date();
-    }
-
-    await db.insert(users).values(values).onDuplicateKeyUpdate({
-      set: updateSet,
-    });
-  } catch (error) {
-    console.error("[Database] Failed to upsert user:", error);
-    throw error;
+  if (user.lastSignedIn !== undefined) {
+    values.lastSignedIn = user.lastSignedIn;
+    updateSet.lastSignedIn = user.lastSignedIn;
   }
+  if (user.role !== undefined) {
+    values.role = user.role;
+    updateSet.role = user.role;
+  } else if (user.openId === ENV.ownerOpenId) {
+    values.role = "admin";
+    updateSet.role = "admin";
+  }
+
+  if (!values.lastSignedIn) values.lastSignedIn = new Date();
+  if (Object.keys(updateSet).length === 0) updateSet.lastSignedIn = new Date();
+
+  await db.insert(users).values(values).onDuplicateKeyUpdate({ set: updateSet });
 }
 
 export async function getUserByOpenId(openId: string) {
   const db = await getDb();
-  if (!db) {
-    console.warn("[Database] Cannot get user: database not available");
-    return undefined;
-  }
-
+  if (!db) return undefined;
   const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
-
   return result.length > 0 ? result[0] : undefined;
 }
 
-// TODO: add feature queries here as your schema grows.
+// ─── Pagamentos ───────────────────────────────────────────────────────────────
+export async function listarPagamentos(page = 1, limit = 20) {
+  const db = await getDb();
+  if (!db) return [];
+  const offset = (page - 1) * limit;
+  return db
+    .select()
+    .from(pagamentos)
+    .orderBy(desc(pagamentos.createdAt))
+    .limit(limit)
+    .offset(offset);
+}
+
+export async function buscarPagamentoPorId(id: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(pagamentos).where(eq(pagamentos.id, id)).limit(1);
+  return result[0];
+}
+
+export async function criarPagamento(data: InsertPagamento) {
+  const db = await getDb();
+  if (!db) throw new Error("DB unavailable");
+  const result = await db.insert(pagamentos).values(data);
+  return result[0];
+}
+
+export async function atualizarPagamento(
+  id: number,
+  data: Partial<Pick<InsertPagamento, "cpfPagador" | "nomePagador" | "valorTotal" | "dataPagamento">>
+) {
+  const db = await getDb();
+  if (!db) throw new Error("DB unavailable");
+  await db.update(pagamentos).set(data).where(eq(pagamentos.id, id));
+}
+
+export async function excluirPagamento(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("DB unavailable");
+  await db.delete(atendimentos).where(eq(atendimentos.pagamentoId, id));
+  await db.delete(pagamentos).where(eq(pagamentos.id, id));
+}
+
+export async function contarPagamentos() {
+  const db = await getDb();
+  if (!db) return 0;
+  const result = await db.select({ count: sql<number>`count(*)` }).from(pagamentos);
+  return Number(result[0]?.count ?? 0);
+}
+
+// ─── Atendimentos ─────────────────────────────────────────────────────────────
+export async function listarAtendimentosPorPagamento(pagamentoId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db
+    .select()
+    .from(atendimentos)
+    .where(eq(atendimentos.pagamentoId, pagamentoId))
+    .orderBy(atendimentos.dataConsulta);
+}
+
+export async function buscarAtendimentoPorId(id: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(atendimentos).where(eq(atendimentos.id, id)).limit(1);
+  return result[0];
+}
+
+export async function criarAtendimento(data: InsertAtendimento) {
+  const db = await getDb();
+  if (!db) throw new Error("DB unavailable");
+  const result = await db.insert(atendimentos).values(data);
+  return result[0];
+}
+
+export async function atualizarAtendimento(
+  id: number,
+  data: Partial<Omit<InsertAtendimento, "pagamentoId" | "createdAt">>
+) {
+  const db = await getDb();
+  if (!db) throw new Error("DB unavailable");
+  await db.update(atendimentos).set(data).where(eq(atendimentos.id, id));
+}
+
+export async function excluirAtendimento(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("DB unavailable");
+  await db.delete(atendimentos).where(eq(atendimentos.id, id));
+}
+
+// ─── Autocomplete ─────────────────────────────────────────────────────────────
+export async function autocompleteCpfPagador(termo: string) {
+  const db = await getDb();
+  if (!db) return [];
+  return db
+    .selectDistinct({ cpf: pagamentos.cpfPagador, nome: pagamentos.nomePagador })
+    .from(pagamentos)
+    .where(or(like(pagamentos.cpfPagador, `%${termo}%`), like(pagamentos.nomePagador, `%${termo}%`)))
+    .limit(10);
+}
+
+export async function autocompleteCpfBeneficiario(termo: string) {
+  const db = await getDb();
+  if (!db) return [];
+  return db
+    .selectDistinct({ cpf: atendimentos.cpfBeneficiario, nome: atendimentos.nomeBeneficiario })
+    .from(atendimentos)
+    .where(
+      or(
+        like(atendimentos.cpfBeneficiario, `%${termo}%`),
+        like(atendimentos.nomeBeneficiario, `%${termo}%`)
+      )
+    )
+    .limit(10);
+}
+
+// ─── Log_Sistema ──────────────────────────────────────────────────────────────
+export async function criarLog(data: InsertLogSistema) {
+  const db = await getDb();
+  if (!db) return;
+  await db.insert(logSistema).values(data);
+}
+
+export async function listarLogs(tipo?: "auditoria" | "acesso", page = 1, limit = 50) {
+  const db = await getDb();
+  if (!db) return [];
+  const offset = (page - 1) * limit;
+  const query = db
+    .select()
+    .from(logSistema)
+    .orderBy(desc(logSistema.dataHora))
+    .limit(limit)
+    .offset(offset);
+
+  if (tipo) {
+    return db
+      .select()
+      .from(logSistema)
+      .where(eq(logSistema.tipo, tipo))
+      .orderBy(desc(logSistema.dataHora))
+      .limit(limit)
+      .offset(offset);
+  }
+  return query;
+}
+
+export async function contarLogs(tipo?: "auditoria" | "acesso") {
+  const db = await getDb();
+  if (!db) return 0;
+  if (tipo) {
+    const result = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(logSistema)
+      .where(eq(logSistema.tipo, tipo));
+    return Number(result[0]?.count ?? 0);
+  }
+  const result = await db.select({ count: sql<number>`count(*)` }).from(logSistema);
+  return Number(result[0]?.count ?? 0);
+}
