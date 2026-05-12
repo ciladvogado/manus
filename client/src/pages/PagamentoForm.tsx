@@ -6,9 +6,10 @@ import { AutocompleteField } from "@/components/AutocompleteField";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import { ArrowLeft, Save, Calendar } from "lucide-react";
-import { maskCpf, formatCurrencyInput, formatDate } from "@/lib/formatters";
+import { ArrowLeft, Save, Calendar, FileText } from "lucide-react";
+import { maskCpf, formatDate } from "@/lib/formatters";
 import { useAutocompletePagador } from "@/hooks/useAutocomplete";
 
 function toDateInputValue(date: Date | string | null | undefined): string {
@@ -28,10 +29,11 @@ export default function PagamentoForm() {
   const [valorTotal, setValorTotal] = useState("");
   const [dataPagamento, setDataPagamento] = useState(toDateInputValue(new Date()));
   const [dataInclusao, setDataInclusao] = useState<string>("");
+  const [observacoes, setObservacoes] = useState("");
 
   const autocomplete = useAutocompletePagador();
-
   const utils = trpc.useUtils();
+
   const { data: pagamento, isLoading: loadingPagamento } = trpc.pagamentos.buscar.useQuery(
     { id: id! },
     { enabled: isEdit && id !== null }
@@ -44,6 +46,7 @@ export default function PagamentoForm() {
       setValorTotal(Number(pagamento.valorTotal).toLocaleString("pt-BR", { minimumFractionDigits: 2 }));
       setDataPagamento(toDateInputValue(pagamento.dataPagamento));
       setDataInclusao(formatDate(pagamento.createdAt));
+      setObservacoes(pagamento.observacoes ?? "");
     }
   }, [pagamento]);
 
@@ -90,6 +93,7 @@ export default function PagamentoForm() {
       nomePagador,
       valorTotal: valorNum.toFixed(2),
       dataPagamento: new Date(dataPagamento + "T12:00:00").toISOString(),
+      observacoes: observacoes.trim() || undefined,
       dispositivo,
     };
     if (isEdit && id) {
@@ -189,7 +193,6 @@ export default function PagamentoForm() {
                   />
                 </div>
               </div>
-
               <div className="space-y-1.5">
                 <Label className="text-xs text-muted-foreground">Data do Pagamento</Label>
                 <Input
@@ -199,6 +202,28 @@ export default function PagamentoForm() {
                   className="h-11 text-sm"
                 />
               </div>
+            </div>
+
+            {/* Observações */}
+            <div className="card-premium p-4 space-y-3">
+              <div className="flex items-center gap-2">
+                <div className="w-7 h-7 rounded-lg bg-accent/20 flex items-center justify-center">
+                  <FileText size={14} className="text-accent-foreground" />
+                </div>
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  Observações <span className="normal-case font-normal">(opcional)</span>
+                </p>
+              </div>
+              <Textarea
+                value={observacoes}
+                onChange={(e) => setObservacoes(e.target.value)}
+                placeholder="Ex: Reembolso parcial, Plano X, observação interna..."
+                className="min-h-[88px] text-sm resize-none"
+                maxLength={1000}
+              />
+              {observacoes.length > 0 && (
+                <p className="text-[10px] text-muted-foreground text-right">{observacoes.length}/1000</p>
+              )}
             </div>
 
             <Button

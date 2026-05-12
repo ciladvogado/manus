@@ -38,6 +38,8 @@ export const pagamentos = mysqlTable("pagamentos", {
   comprovanteKey: text("comprovanteKey"),
   comprovanteUrl: text("comprovanteUrl"),
   comprovanteNome: varchar("comprovanteNome", { length: 255 }),
+  /** Observações internas do pagamento (opcional) */
+  observacoes: text("observacoes"),
 });
 
 export type Pagamento = typeof pagamentos.$inferSelect;
@@ -58,6 +60,10 @@ export const atendimentos = mysqlTable("atendimentos", {
   /** URL pública/assinada do PDF */
   arquivoUrl: text("arquivoUrl"),
   arquivoNome: varchar("arquivoNome", { length: 255 }),
+  /** Recibo Receita Saúde: só pode ser marcado após PDF do recibo ser anexado */
+  reciboReceitaEmitido: int("reciboReceitaEmitido").default(0).notNull(),
+  reciboReceitaNumero: varchar("reciboReceitaNumero", { length: 50 }),
+  reciboReceitaData: timestamp("reciboReceitaData"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });

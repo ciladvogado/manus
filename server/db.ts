@@ -98,7 +98,7 @@ export async function criarPagamento(data: InsertPagamento) {
 
 export async function atualizarPagamento(
   id: number,
-  data: Partial<Pick<InsertPagamento, "cpfPagador" | "nomePagador" | "valorTotal" | "dataPagamento">>
+  data: Partial<Pick<InsertPagamento, "cpfPagador" | "nomePagador" | "valorTotal" | "dataPagamento" | "observacoes">>
 ) {
   const db = await getDb();
   if (!db) throw new Error("DB unavailable");
@@ -273,3 +273,72 @@ export async function listarPagadoresDistintos() {
     .from(pagamentos)
     .orderBy(pagamentos.nomePagador);
 }
+
+// ─── Dashboard ────────────────────────────────────────────────────────────────
+export async function resumoDashboard() {
+  const db = await getDb();
+  if (!db) return { totalPagamentos: 0, totalAtendimentos: 0, pendentes: 0, emitidos: 0, valorTotal: "0" };
+
+  const [totPag] = await db.select({ count: sql<number>`count(*)` }).from(pagamentos);
+  const [totAte] = await db.select({ count: sql<number>`count(*)` }).from(atendimentos);
+  const [pendentes] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(atendimentos)
+    .where(eq(atendimentos.reciboReceitaEmitido, 0));
+  const [emitidos] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(atendimentos)
+    .where(eq(atendimentos.reciboReceitaEmitido, 1));
+  const [valor] = await db
+    .select({ total: sql<string>`COALESCE(SUM(valorTotal), 0)` })
+    .from(pagamentos);
+
+  return {
+    totalPagamentos: Number(totPag?.count ?? 0),
+    totalAtendimentos: Number(totAte?.count ?? 0),
+    pendentes: Number(pendentes?.count ?? 0),
+    emitidos: Number(emitidos?.count ?? 0),
+    valorTotal: String(valor?.total ?? "0"),
+  };
+}
+
+export async function listarPendentesReceita(page = 1, limit = 50) {
+  const db = await getDb();
+  if (!db) return [];
+  const offset = (page - 1) * limit;
+  return db
+    .select({
+      id: atendimentos.id,
+      pagamentoId: atendimentos.pagamentoId,
+      cpfBeneficiario: atendimentos.cpfBeneficiario,
+      nomeBeneficiario: atendimentos.nomeBeneficiario,
+      dataConsulta: atendimentos.dataConsulta,
+      descricao: atendimentos.descricao,
+      valorConsulta: atendimentos.valorConsulta,
+      arquivoKey: atendimentos.arquivoKey,
+      arquivoUrl: atendimentos.arquivoUrl,
+      reciboReceitaEmitido: atendimentos.reciboReceitaEmitido,
+      reciboReceitaNumero: atendimentos.reciboReceitaNumero,
+      reciboReceitaData: atendimentos.reciboReceitaData,
+      nomePagador: pagamentos.nomePagador,
+      cpfPagador: pagamentos.cpfPagador,
+      dataPagamento: pagamentos.dataPagamento,
+    })
+    .from(atendimentos)
+    .innerJoin(pagamentos, eq(atendimentos.pagamentoId, pagamentos.id))
+    .where(eq(atendimentos.reciboReceitaEmitido, 0))
+    .orderBy(desc(atendimentos.dataConsulta))
+    .limit(limit)
+    .offset(offset);
+}
+
+export async function contarPendentesReceita() {
+  const db = await getDb();
+  if (!db) return 0;
+  const [r] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(atendimentos)
+    .where(eq(atendimentos.reciboReceitaEmitido, 0));
+  return Number(r?.count ?? 0);
+}
+

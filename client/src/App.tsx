@@ -10,6 +10,7 @@ import PagamentoDetalhe from "./pages/PagamentoDetalhe";
 import AtendimentoForm from "./pages/AtendimentoForm";
 import Logs from "./pages/Logs";
 import Relatorio from "./pages/Relatorio";
+import Dashboard from "./pages/Dashboard";
 
 function Router() {
   return (
@@ -45,6 +46,7 @@ function Router() {
 
       {/* Relatório */}
       <Route path="/relatorio" component={Relatorio} />
+      <Route path="/dashboard" component={Dashboard} />
 
       {/* Logs */}
       <Route path="/logs" component={Logs} />

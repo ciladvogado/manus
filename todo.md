@@ -71,3 +71,38 @@
 - [x] Rota REST GET /api/pagamento/:id/pdf — gera PDF server-side com pdfkit
 - [x] Botão "Exportar PDF" (Download) na tela de detalhe do pagamento
 - [x] Link para /relatorio na navegação inferior do AppLayout
+
+## Campo de Observações no Pagamento
+
+- [x] Adicionar coluna `observacoes` (text, nullable) na tabela `pagamentos`
+- [x] Migrar schema com pnpm db:push
+- [x] Incluir `observacoes` nos routers de criar, atualizar e buscar pagamento
+- [x] Adicionar campo Textarea de observações no formulário de cadastro/edição de pagamento
+- [x] Exibir observações na tela de detalhe do pagamento
+- [x] Incluir observações no PDF exportado (pdfGenerator.ts)
+- [x] Log de auditoria ao alterar observações
+
+## Recibo Receita Saúde + Dashboard (V3)
+
+- [x] Coluna `reciboReceitaEmitido` (boolean, default false) na tabela `atendimentos`
+- [x] Coluna `reciboReceitaNumero` (varchar 50, nullable) na tabela `atendimentos`
+- [x] Coluna `reciboReceitaData` (timestamp, nullable) na tabela `atendimentos`
+- [x] Migrar schema com pnpm db:push
+- [x] Router `atendimentos.marcarReciboReceita` — marca emitido + número + data + log
+- [x] Router `dashboard.resumo` — totais: pagamentos, atendimentos, pendentes, emitidos, valor total
+- [x] Router `dashboard.pendentes` — lista atendimentos sem recibo Receita Saúde emitido
+- [x] Regra: checkbox "Recibo Receita Saúde emitido" só habilitado após PDF do recibo anexado
+- [x] Exibir badge de status (Pendente/Emitido) em cada atendimento
+- [x] Tela Dashboard (/dashboard) com cards de indicadores e lista de pendências
+- [x] Filtro "Pendentes Receita Saúde" na listagem de pagamentos
+- [x] Incluir status Recibo Receita Saúde no PDF exportado do pagamento
+- [x] Aba Dashboard na navegação inferior
+
+## Extração Automática de Dados do Recibo Receita Saúde via LLM
+
+- [x] Ao fazer upload do PDF do recibo, enviar para LLM e extrair número e data de emissão automaticamente
+- [x] Preencher campos reciboReceitaNumero e reciboReceitaData automaticamente após extração
+- [x] Marcar reciboReceitaEmitido=true automaticamente após extração bem-sucedida
+- [x] Exibir indicador "Extraindo dados..." durante o processamento LLM
+- [x] Permitir edição manual dos campos extraídos pelo usuário
+- [x] Log de auditoria ao marcar Recibo Receita Saúde (com número e data)

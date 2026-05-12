@@ -9,6 +9,9 @@ interface AtendimentoPdf {
   valorConsulta: string | number;
   arquivoUrl?: string | null;
   arquivoNome?: string | null;
+  reciboReceitaEmitido?: number | boolean | null;
+  reciboReceitaNumero?: string | null;
+  reciboReceitaData?: Date | string | null;
 }
 
 interface PagamentoPdf {
@@ -20,6 +23,7 @@ interface PagamentoPdf {
   createdAt: Date | string;
   comprovanteUrl?: string | null;
   comprovanteNome?: string | null;
+  observacoes?: string | null;
   atendimentos: AtendimentoPdf[];
 }
 
@@ -123,8 +127,22 @@ export async function gerarPdfPagamento(pagamento: PagamentoPdf): Promise<Buffer
         .text(`URL: ${pagamento.comprovanteUrl}`, 60, y3 + 44, { width: doc.page.width - 120 });
     }
 
+    // ── Observações ─────────────────────────────────────────────────────────
+    let y4base = pagamento.comprovanteUrl ? y3 + 62 : y3 + 10;
+    if (pagamento.observacoes && pagamento.observacoes.trim()) {
+      const obsText = pagamento.observacoes.trim();
+      const lineCount = Math.ceil(obsText.length / 80);
+      const obsHeight = Math.max(50, lineCount * 14 + 32);
+      doc.rect(50, y4base, doc.page.width - 100, 22).fill("#7c3aed");
+      doc.fillColor("white").fontSize(11).font("Helvetica-Bold")
+        .text("OBSERVAÇÕES", 58, y4base + 6);
+      doc.rect(50, y4base + 22, doc.page.width - 100, obsHeight - 22).fill("#faf5ff");
+      doc.fillColor(PRETO).fontSize(10).font("Helvetica")
+        .text(obsText, 60, y4base + 32, { width: doc.page.width - 120 });
+      y4base += obsHeight + 10;
+    }
     // ── Atendimentos ───────────────────────────────────────────────────────
-    const y4 = pagamento.comprovanteUrl ? y3 + 62 : y3 + 10;
+    const y4 = y4base;
     doc.rect(50, y4, doc.page.width - 100, 22).fill(AZUL_CLARO);
     doc.fillColor("white").fontSize(11).font("Helvetica-Bold")
       .text(`ATENDIMENTOS (${pagamento.atendimentos.length})`, 58, y4 + 6);
@@ -182,10 +200,17 @@ export async function gerarPdfPagamento(pagamento: PagamentoPdf): Promise<Buffer
         doc.fillColor("white").fontSize(13).font("Helvetica-Bold")
           .text(formatCurrency(at.valorConsulta), doc.page.width - 145, yAt + 34, { width: 90 });
 
+        // Status Recibo Receita Saúde
+        const emitido = at.reciboReceitaEmitido === 1 || at.reciboReceitaEmitido === true;
+        const statusLabel = emitido
+          ? `✓ Recibo Receita Saúde: EMITIDO${at.reciboReceitaNumero ? ` #${at.reciboReceitaNumero}` : ""}${at.reciboReceitaData ? ` em ${formatDate(at.reciboReceitaData)}` : ""}`
+          : "⚠ Recibo Receita Saúde: PENDENTE";
+        doc.fillColor(emitido ? "#16a34a" : "#b45309").fontSize(7).font("Helvetica-Bold")
+          .text(statusLabel, 90, yAt + 56, { width: 310 });
         // PDF do recibo
         if (at.arquivoUrl) {
           doc.fillColor(CINZA).fontSize(7).font("Helvetica")
-            .text(`Recibo: ${at.arquivoNome ?? "arquivo"}`, 90, yAt + 64, { width: 300 });
+            .text(`Recibo: ${at.arquivoNome ?? "arquivo"}`, 90, yAt + 66, { width: 300 });
         }
 
         yAt += 88;

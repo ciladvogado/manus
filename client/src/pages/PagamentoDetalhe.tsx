@@ -28,6 +28,8 @@ import {
   Paperclip,
   Eye,
   Download,
+  Receipt,
+  MessageSquare,
 } from "lucide-react";
 import { ComprovanteUpload } from "@/components/ComprovanteUpload";
 import { formatCurrency, formatDate, formatCpf, formatDateTime } from "@/lib/formatters";
@@ -142,6 +144,18 @@ export default function PagamentoDetalhe() {
               </div>
             </div>
           </div>
+          {/* Observações */}
+          {data.observacoes && (
+            <div className="pt-2 border-t border-border/50">
+              <div className="flex items-start gap-2">
+                <MessageSquare size={14} className="text-muted-foreground mt-0.5 flex-shrink-0" />
+                <div>
+                  <p className="text-[10px] text-muted-foreground mb-0.5">Observações</p>
+                  <p className="text-xs text-foreground leading-relaxed whitespace-pre-wrap">{data.observacoes}</p>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Comprovante de Pagamento */}
@@ -229,6 +243,23 @@ export default function PagamentoDetalhe() {
                       </span>
                     </div>
 
+                    {/* Badge Recibo Receita Saúde */}
+                    <div className="mt-2">
+                      {(a as any).reciboReceitaEmitido ? (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-green-700 bg-green-100 px-2 py-0.5 rounded-full">
+                          <Receipt size={9} />
+                          Recibo Receita Saúde emitido
+                          {(a as any).reciboReceitaNumero && (
+                            <span className="text-green-600 font-mono ml-1">#{(a as any).reciboReceitaNumero}</span>
+                          )}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">
+                          <AlertCircle size={9} />
+                          Pendente Receita Saúde
+                        </span>
+                      )}
+                    </div>
                     {/* PDF */}
                     {a.arquivoUrl && (
                       <a
