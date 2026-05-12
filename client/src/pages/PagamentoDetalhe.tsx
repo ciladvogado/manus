@@ -28,6 +28,7 @@ import {
   Paperclip,
   Eye,
 } from "lucide-react";
+import { ComprovanteUpload } from "@/components/ComprovanteUpload";
 import { formatCurrency, formatDate, formatCpf, formatDateTime } from "@/lib/formatters";
 
 export default function PagamentoDetalhe() {
@@ -131,6 +132,15 @@ export default function PagamentoDetalhe() {
               </div>
             </div>
           </div>
+        </div>
+
+        {/* Comprovante de Pagamento */}
+        <div className="card-premium p-4">
+          <ComprovanteUpload
+            pagamentoId={data.id}
+            comprovanteUrl={data.comprovanteUrl}
+            comprovanteNome={data.comprovanteNome}
+          />
         </div>
 
         {/* Validação de soma */}

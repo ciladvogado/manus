@@ -50,3 +50,11 @@
 ## Testes
 - [x] Teste unitário: validação soma atendimentos
 - [x] Teste unitário: criação de log após CRUD
+
+## Comprovante de Pagamento
+- [x] Adicionar colunas `comprovanteKey`, `comprovanteUrl`, `comprovanteNome` na tabela `pagamentos`
+- [x] Migrar schema com pnpm db:push
+- [x] Router `pagamentos.uploadComprovante` — upload PDF/JPG para S3 + log
+- [x] Exibir área de upload de comprovante na tela de detalhe do pagamento
+- [x] Exibir comprovante na tela de detalhe do pagamento (visualizar PDF/imagem)
+- [x] Log de auditoria ao anexar comprovante

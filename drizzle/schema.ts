@@ -34,6 +34,10 @@ export const pagamentos = mysqlTable("pagamentos", {
   /** Data de Inclusão: gerada automaticamente, nunca editável pelo usuário */
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  /** Comprovante de pagamento (PDF ou imagem) */
+  comprovanteKey: text("comprovanteKey"),
+  comprovanteUrl: text("comprovanteUrl"),
+  comprovanteNome: varchar("comprovanteNome", { length: 255 }),
 });
 
 export type Pagamento = typeof pagamentos.$inferSelect;

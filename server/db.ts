@@ -112,6 +112,15 @@ export async function excluirPagamento(id: number) {
   await db.delete(pagamentos).where(eq(pagamentos.id, id));
 }
 
+export async function atualizarComprovantePagamento(
+  id: number,
+  data: { comprovanteKey: string; comprovanteUrl: string; comprovanteNome: string }
+) {
+  const db = await getDb();
+  if (!db) throw new Error("DB unavailable");
+  await db.update(pagamentos).set(data).where(eq(pagamentos.id, id));
+}
+
 export async function contarPagamentos() {
   const db = await getDb();
   if (!db) return 0;

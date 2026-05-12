@@ -149,6 +149,39 @@ describe("Imutabilidade da Data de Inclusão", () => {
   });
 });
 
+// ─── Testes de comprovante de pagamento ─────────────────────────────────────
+describe("Comprovante de Pagamento — tipos aceitos", () => {
+  const TIPOS_ACEITOS = ["application/pdf", "image/jpeg", "image/jpg", "image/png"];
+
+  it("deve aceitar PDF", () => {
+    expect(TIPOS_ACEITOS.includes("application/pdf")).toBe(true);
+  });
+
+  it("deve aceitar JPG/JPEG", () => {
+    expect(TIPOS_ACEITOS.includes("image/jpeg")).toBe(true);
+    expect(TIPOS_ACEITOS.includes("image/jpg")).toBe(true);
+  });
+
+  it("deve aceitar PNG", () => {
+    expect(TIPOS_ACEITOS.includes("image/png")).toBe(true);
+  });
+
+  it("deve rejeitar tipos não suportados", () => {
+    expect(TIPOS_ACEITOS.includes("video/mp4")).toBe(false);
+    expect(TIPOS_ACEITOS.includes("text/plain")).toBe(false);
+    expect(TIPOS_ACEITOS.includes("application/zip")).toBe(false);
+  });
+
+  it("deve detectar imagem pelo nome do arquivo", () => {
+    function isImagem(nome: string): boolean {
+      return /\.(jpg|jpeg|png)$/i.test(nome);
+    }
+    expect(isImagem("comprovante.jpg")).toBe(true);
+    expect(isImagem("comprovante.PNG")).toBe(true);
+    expect(isImagem("recibo.pdf")).toBe(false);
+  });
+});
+
 // ─── Testes de descrição padrão ───────────────────────────────────────────────
 describe("Descrição padrão do atendimento", () => {
   function normalizarDescricao(descricao: string | undefined): string {

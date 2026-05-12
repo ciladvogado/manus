@@ -25,6 +25,7 @@ import {
   User,
   CreditCard,
   FileText,
+  Paperclip,
 } from "lucide-react";
 import { formatCurrency, formatDate, formatCpf } from "@/lib/formatters";
 
@@ -152,6 +153,12 @@ export default function Home() {
                         <User size={11} />
                         Incluído {formatDate(p.createdAt)}
                       </span>
+                      {(p as any).comprovanteUrl && (
+                        <span className="flex items-center gap-1 text-xs text-primary ml-auto">
+                          <Paperclip size={11} />
+                          Comprovante
+                        </span>
+                      )}
                     </div>
                   </div>
                 </Link>

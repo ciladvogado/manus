@@ -22,6 +22,7 @@ import {
   criarLog,
   listarLogs,
   contarLogs,
+  atualizarComprovantePagamento,
 } from "./db";
 import { storagePut } from "./storage";
 
@@ -130,6 +131,40 @@ const pagamentosRouter = router({
         tipo: "auditoria",
       });
       return { success: true };
+    }),
+
+  uploadComprovante: publicProcedure
+    .input(
+      z.object({
+        pagamentoId: z.number(),
+        fileName: z.string(),
+        fileBase64: z.string(),
+        mimeType: z.enum(["application/pdf", "image/jpeg", "image/jpg", "image/png"]).default("application/pdf"),
+        dispositivo: z.string().optional(),
+        ip: z.string().optional(),
+      })
+    )
+    .mutation(async ({ input, ctx }) => {
+      const pagamento = await buscarPagamentoPorId(input.pagamentoId);
+      if (!pagamento) throw new TRPCError({ code: "NOT_FOUND" });
+      const buffer = Buffer.from(input.fileBase64, "base64");
+      const ext = input.fileName.split(".").pop()?.toLowerCase() ?? "pdf";
+      const key = `comprovantes/${input.pagamentoId}/${Date.now()}-${input.fileName}`;
+      const { url } = await storagePut(key, buffer, input.mimeType);
+      await atualizarComprovantePagamento(input.pagamentoId, {
+        comprovanteKey: key,
+        comprovanteUrl: url,
+        comprovanteNome: input.fileName,
+      });
+      await criarLog({
+        acao: "Anexou Comprovante",
+        idRegistro: String(input.pagamentoId),
+        detalhes: `Arquivo: ${input.fileName}`,
+        dispositivo: input.dispositivo ?? null,
+        ip: input.ip ?? getClientIp(ctx.req),
+        tipo: "auditoria",
+      });
+      return { url, key };
     }),
 
   /** Valida server-side se a soma dos atendimentos bate com o valor total */
